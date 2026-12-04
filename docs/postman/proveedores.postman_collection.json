@@ -1,0 +1,112 @@
+{
+  "info": {
+    "name": "Almacén El Hueco — Spec 006 Proveedores",
+    "description": "Las lecturas usan columnas físicas. Alta, edición y estado indican los bloqueos del esquema vigente. Respuestas de ejemplo: backend/docs/proveedores.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (/application\\/json/i.test(contentType)) {",
+          "  pm.test('JSON responses follow the API envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('ok', 'data', 'meta', 'error');",
+          "    pm.expect(body.ok).to.eql(pm.response.code >= 200 && pm.response.code < 300);",
+          "    if (body.ok) pm.expect(body.error).to.eql(null);",
+          "    else pm.expect(body.data).to.eql(null);",
+          "  });",
+          "} else {",
+          "  pm.test('Binary responses are successful', function () {",
+          "    pm.expect(pm.response.code).to.be.within(200, 299);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "proveedorId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "HU-46/47 Listar y buscar proveedores",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/proveedores?page=1&limit=10&q=textiles"
+      }
+    },
+    {
+      "name": "Filtrar estado (501: columna pendiente)",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/proveedores?estado=activo"
+      }
+    },
+    {
+      "name": "HU-48 Detalle y últimas compras",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/proveedores/{{proveedorId}}"
+      }
+    },
+    {
+      "name": "HU-45 Crear (501 si NIT no duplicado)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nit\": \"812345678\",\n  \"razon_social\": \"Textiles del Sur S.A.S.\",\n  \"regimen\": \"responsable_iva\",\n  \"ciudad\": \"Medellín\",\n  \"ubicacion\": \"Centro\",\n  \"direccion\": \"Calle 10 # 20-30\",\n  \"nombre_contacto\": \"Ana\",\n  \"apellido_contacto\": \"Pérez\",\n  \"tipo_documento_contacto\": \"CC\",\n  \"documento_contacto\": \"12345678\",\n  \"correo\": \"ana@example.test\",\n  \"telefono\": \"3001234567\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/proveedores"
+      }
+    },
+    {
+      "name": "HU-49 Modificar datos",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"telefono\": \"3001234567\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/proveedores/{{proveedorId}}"
+      }
+    },
+    {
+      "name": "HU-50 Cambiar estado (501: columnas pendientes)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"inactivo\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/proveedores/{{proveedorId}}/estado"
+      }
+    },
+    {
+      "name": "HU-51 Eliminar solo sin compras",
+      "request": {
+        "method": "DELETE",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/proveedores/{{proveedorId}}"
+      }
+    }
+  ]
+}

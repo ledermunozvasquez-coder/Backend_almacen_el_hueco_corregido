@@ -1,0 +1,130 @@
+{
+  "info": {
+    "name": "Almacén El Hueco — Spec 007 Compras",
+    "description": "Consultas y PDFs implementados contra el esquema físico. Alta y anulación validan la solicitud, pero responden 501 hasta aprobar y aplicar los cambios SQL requeridos. No incluye credenciales.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (/application\\/json/i.test(contentType)) {",
+          "  pm.test('JSON responses follow the API envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('ok', 'data', 'meta', 'error');",
+          "    pm.expect(body.ok).to.eql(pm.response.code >= 200 && pm.response.code < 300);",
+          "    if (body.ok) pm.expect(body.error).to.eql(null);",
+          "    else pm.expect(body.data).to.eql(null);",
+          "  });",
+          "} else {",
+          "  pm.test('Binary responses are successful', function () {",
+          "    pm.expect(pm.response.code).to.be.within(200, 299);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "compraId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Consultas (Administrador o Vendedor)",
+      "item": [
+        {
+          "name": "Listar compras",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/compras?page=1&limit=10"
+          }
+        },
+        {
+          "name": "Buscar compras por texto, proveedor y fecha",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/compras?q=COMP-001&proveedor=Textiles&desde=2026-09-01&hasta=2026-09-30"
+          }
+        },
+        {
+          "name": "Detalle de compra",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/compras/{{compraId}}"
+          }
+        },
+        {
+          "name": "Reporte mensual PDF",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/reportes/compras?mes=2026-09&formato=pdf"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operaciones Administrador + Gestionar Compras",
+      "item": [
+        {
+          "name": "Crear compra (501: columnas pendientes)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_proveedor\": 2,\n  \"metodo_pago\": \"transferencia\",\n  \"fecha_compra\": \"2026-09-10\",\n  \"productos\": [\n    {\n      \"id_producto\": 3,\n      \"cantidad\": 2,\n      \"costo_unitario\": 60000\n    }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/compras"
+          }
+        },
+        {
+          "name": "Crear compra inválida (422: sin productos)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_proveedor\": 2,\n  \"metodo_pago\": \"transferencia\",\n  \"fecha_compra\": \"2026-09-10\",\n  \"productos\": []\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/compras"
+          }
+        },
+        {
+          "name": "Anular compra (501: estado, auditoría y stock reservado pendientes)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Compra registrada por error\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/compras/{{compraId}}/anulacion"
+          }
+        },
+        {
+          "name": "Descargar PDF de compra",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/compras/{{compraId}}/pdf"
+          }
+        }
+      ]
+    }
+  ]
+}

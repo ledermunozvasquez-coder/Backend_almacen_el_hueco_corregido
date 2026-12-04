@@ -1,0 +1,305 @@
+{
+  "info": {
+    "name": "Almacén El Hueco — Spec 011 Ventas",
+    "description": "Spec 011. Crear venta directa, anular, facturar pedido, consultas y reportes tienen logica en codigo; algunas operaciones requieren migraciones. El comprobante es un PDF interno (no fiscal); IVA/subtotal tributario pendientes TBD-03/TBD-04. MySQL no verificado.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (/application\\/json/i.test(contentType)) {",
+          "  pm.test('JSON responses follow the API envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('ok', 'data', 'meta', 'error');",
+          "    pm.expect(body.ok).to.eql(pm.response.code >= 200 && pm.response.code < 300);",
+          "    if (body.ok) pm.expect(body.error).to.eql(null);",
+          "    else pm.expect(body.data).to.eql(null);",
+          "  });",
+          "} else {",
+          "  pm.test('Binary responses are successful', function () {",
+          "    pm.expect(pm.response.code).to.be.within(200, 299);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "ventaId",
+      "value": "1"
+    },
+    {
+      "key": "pedidoId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Consultas físicas (Administrador o Vendedor)",
+      "item": [
+        {
+          "name": "Listar y filtrar ventas",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/ventas?page=1&limit=10&desde=2026-09-01&hasta=2026-09-30&cliente=Ana&estado=ACTIVA"
+          }
+        },
+        {
+          "name": "Detalle físico de venta",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/ventas/{{ventaId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reportes físicos (Administrador con Gestionar Ventas)",
+      "item": [
+        {
+          "name": "Reporte PDF",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/reportes/ventas?desde=2026-09-01&hasta=2026-09-30&formato=pdf"
+          }
+        },
+        {
+          "name": "Exportar Excel con campos físicos",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/reportes/ventas?desde=2026-09-01&hasta=2026-09-30&formato=xlsx&campos=codigo,fecha,cliente,total,metodo_pago,estado"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Operaciones sujetas a migraciones/decisiones",
+      "item": [
+        {
+          "name": "Crear venta",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_cliente\": 2,\n  \"metodo_pago\": \"efectivo\",\n  \"productos\": [\n    { \"id_producto\": 1, \"cantidad\": 2 }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/ventas"
+          }
+        },
+        {
+          "name": "Confirmar venta",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/ventas/{{ventaId}}/confirmacion"
+          }
+        },
+        {
+          "name": "Anular venta (Administrador con Gestionar Ventas)",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"Error de registro\",\n  \"confirmar\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/ventas/{{ventaId}}/anulacion"
+          }
+        },
+        {
+          "name": "Facturar pedido",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}/venta"
+          }
+        },
+        {
+          "name": "Generar comprobante",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/ventas/{{ventaId}}/comprobante.pdf",
+            "description": "Comprobante interno de venta (PDF). No es factura electrónica ni comprobante fiscal DIAN; IVA/subtotal tributario pendientes TBD-03/TBD-04.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "pm.test('Generar comprobante devuelve PDF (200)', function () {",
+                    "  pm.response.to.have.status(200);",
+                    "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/pdf');",
+                    "  pm.expect(pm.response.body.length).to.be.above(0);",
+                    "});"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Agregar producto a venta",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/ventas/{{ventaId}}/productos",
+            "description": "Pendiente: no hay contrato aprobado de borrador de venta.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_producto\": 1,\n  \"cantidad\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Quitar producto de venta",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/ventas/{{ventaId}}/productos/{{productoId}}",
+            "description": "Pendiente: no hay contrato aprobado de borrador de venta."
+          }
+        }
+      ]
+    }
+  ]
+}

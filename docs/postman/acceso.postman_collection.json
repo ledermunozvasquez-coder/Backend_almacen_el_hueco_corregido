@@ -1,0 +1,191 @@
+{
+  "info": {
+    "name": "Almacén El Hueco — Spec 003 Gestión de acceso",
+    "description": "El login guarda el token de sesión en la variable token. Recuperación, restablecimiento y registro muestran los bloqueos pendientes del esquema y de decisiones.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (/application\\/json/i.test(contentType)) {",
+          "  pm.test('JSON responses follow the API envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('ok', 'data', 'meta', 'error');",
+          "    pm.expect(body.ok).to.eql(pm.response.code >= 200 && pm.response.code < 300);",
+          "    if (body.ok) pm.expect(body.error).to.eql(null);",
+          "    else pm.expect(body.data).to.eql(null);",
+          "  });",
+          "} else {",
+          "  pm.test('Binary responses are successful', function () {",
+          "    pm.expect(pm.response.code).to.be.within(200, 299);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "correo",
+      "value": ""
+    },
+    {
+      "key": "contrasena",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "HU-22 Iniciar sesión",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) {",
+              "  const body = pm.response.json();",
+              "  pm.collectionVariables.set('token', body.data.token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "HU-22 Error de credenciales",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo}}\",\n  \"contrasena\": \"incorrecta\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/auth/login"
+      }
+    },
+    {
+      "name": "HU-23 Cerrar sesión",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/auth/logout"
+      }
+    },
+    {
+      "name": "HU-24 Recuperar contraseña (bloqueado por token/correo pendientes)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"{{correo}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/auth/recuperar"
+      }
+    },
+    {
+      "name": "HU-25 Restablecer contraseña (bloqueado por almacenamiento pendiente)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"token\": \"token-de-prueba\",\n  \"contrasena\": \"NuevaPassword!\",\n  \"confirmar_contrasena\": \"NuevaPassword!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/auth/restablecer"
+      }
+    },
+    {
+      "name": "HU-26 Registrar cliente (bloqueado por esquema/decisión pendientes)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Pérez\",\n  \"tipo_documento\": \"CC\",\n  \"documento\": \"12345678\",\n  \"correo\": \"ana@example.com\",\n  \"celular\": \"3001234567\",\n  \"direccion\": \"Calle 1\",\n  \"ciudad\": \"Medellín\",\n  \"contrasena\": \"NuevaPassword!\",\n  \"confirmar_contrasena\": \"NuevaPassword!\",\n  \"autorizacion_datos\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/auth/registro"
+      }
+    }
+  ]
+}

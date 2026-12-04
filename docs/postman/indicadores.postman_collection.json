@@ -1,0 +1,82 @@
+{
+  "info": {
+    "name": "Almacén El Hueco — Spec 012 Indicadores",
+    "description": "Consultas de indicadores con datos físicos; filtros y métricas sin soporte se explicitan. No contiene credenciales.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (/application\\/json/i.test(contentType)) {",
+          "  pm.test('JSON responses follow the API envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('ok', 'data', 'meta', 'error');",
+          "    pm.expect(body.ok).to.eql(pm.response.code >= 200 && pm.response.code < 300);",
+          "    if (body.ok) pm.expect(body.error).to.eql(null);",
+          "    else pm.expect(body.data).to.eql(null);",
+          "  });",
+          "} else {",
+          "  pm.test('Binary responses are successful', function () {",
+          "    pm.expect(pm.response.code).to.be.within(200, 299);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Indicadores (Administrador con Gestionar Ventas)",
+      "item": [
+        {
+          "name": "Ventas comparativas por mes",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/indicadores/ventas-comparativo?periodos=2026-10,2026-11"
+          }
+        },
+        {
+          "name": "Pareto de productos",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/indicadores/pareto-productos?desde=2026-10-01&hasta=2026-10-31"
+          }
+        },
+        {
+          "name": "Exportar Pareto PDF",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/indicadores/pareto-productos?desde=2026-10-01&hasta=2026-10-31&formato=pdf"
+          }
+        },
+        {
+          "name": "Ventas por categoría",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/indicadores/ventas-categoria?desde=2026-10-01&hasta=2026-10-31"
+          }
+        },
+        {
+          "name": "Compras, ganancias y existencias",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/indicadores/compras-ganancias?mes=2026-10"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,356 @@
+{
+  "info": {
+    "name": "Almacén El Hueco — Spec 001 Roles y permisos",
+    "description": "Colecci?n Spec 001. Crea un rol Newman ?nico por ejecuci?n y dirige todas las mutaciones a ese rol temporal; no cambia los roles base.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (/application\\/json/i.test(contentType)) {",
+          "  pm.test('JSON responses follow the API envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('ok', 'data', 'meta', 'error');",
+          "    pm.expect(body.ok).to.eql(pm.response.code >= 200 && pm.response.code < 300);",
+          "    if (body.ok) pm.expect(body.error).to.eql(null);",
+          "    else pm.expect(body.data).to.eql(null);",
+          "  });",
+          "} else {",
+          "  pm.test('Binary responses are successful', function () {",
+          "    pm.expect(pm.response.code).to.be.within(200, 299);",
+          "  });",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.collectionVariables.set('testRunId', String(Date.now()) + String(Math.floor(Math.random() * 1000)));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "rolId",
+      "value": ""
+    },
+    {
+      "key": "permisoId",
+      "value": "1"
+    },
+    {
+      "key": "rolEstadoId",
+      "value": ""
+    },
+    {
+      "key": "testRunId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "HU-01 Crear rol",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Newman-{{testRunId}}\",\n  \"descripcion\": \"Acceso para bodega\",\n  \"permisos\": [\n    1\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HU-01 crea el rol con estado 201 y devuelve id_rol', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.ok).to.eql(true);",
+              "  pm.expect(body.error).to.eql(null);",
+              "  pm.expect(body.data).to.be.an('object');",
+              "  pm.expect(body.data.id_rol).to.be.a('number');",
+              "  const id = String(body.data.id_rol);",
+              "  pm.collectionVariables.set('rolId', id);",
+              "  pm.collectionVariables.set('rolEstadoId', id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "HU-02 Editar rol",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"descripcion\": \"Descripción actualizada\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/roles/{{rolId}}"
+      }
+    },
+    {
+      "name": "HU-03 Listar roles",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/roles?page=1&limit=10"
+      }
+    },
+    {
+      "name": "HU-04 Buscar roles",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/roles?q=vend&page=1&limit=10"
+      }
+    },
+    {
+      "name": "HU-05 Detalle de rol",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/roles/{{rolId}}"
+      }
+    },
+    {
+      "name": "HU-08 Listar permisos disponibles",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/permisos?page=1&limit=10"
+      }
+    },
+    {
+      "name": "HU-08 Asociar permisos",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"permisos\": [1, 2]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/roles/{{rolId}}/permisos"
+      }
+    },
+    {
+      "name": "HU-09 Listar permisos de rol",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/roles/{{rolId}}/permisos?page=1&limit=10"
+      }
+    },
+    {
+      "name": "HU-10 Buscar permisos de rol",
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/roles/{{rolId}}/permisos?q=ventas&page=1&limit=10"
+      }
+    },
+    {
+      "name": "HU-11 Retirar permiso",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/roles/{{rolId}}/permisos/{{permisoId}}"
+      }
+    },
+    {
+      "name": "HU-06 Cambiar estado",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"inactivo\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/roles/{{rolEstadoId}}/estado"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HU-06 cambia a inactivo el rol creado por HU-01', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.data.estado).to.eql('inactivo');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "HU-07 Eliminar rol",
+      "request": {
+        "method": "DELETE",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}"
+            }
+          ]
+        },
+        "url": "{{baseUrl}}/roles/{{rolEstadoId}}"
+      }
+    }
+  ]
+}

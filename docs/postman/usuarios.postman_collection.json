@@ -1,0 +1,171 @@
+{
+  "info": {
+    "name": "Almacén El Hueco — Spec 002 Gestión de usuarios",
+    "description": "Requiere un JWT en la variable token. La eliminación de cuentas permanece bloqueada hasta poder verificar las dependencias físicas de ventas y compras.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (/application\\/json/i.test(contentType)) {",
+          "  pm.test('JSON responses follow the API envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('ok', 'data', 'meta', 'error');",
+          "    pm.expect(body.ok).to.eql(pm.response.code >= 200 && pm.response.code < 300);",
+          "    if (body.ok) pm.expect(body.error).to.eql(null);",
+          "    else pm.expect(body.data).to.eql(null);",
+          "  });",
+          "} else {",
+          "  pm.test('Binary responses are successful', function () {",
+          "    pm.expect(pm.response.code).to.be.within(200, 299);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "usuarioId", "value": "1" },
+    { "key": "rolId", "value": "2" }
+  ],
+  "item": [
+    {
+      "name": "HU-12 Crear usuario",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Pérez\",\n  \"tipo_documento\": \"CC\",\n  \"documento\": \"12345678\",\n  \"correo\": \"ana@example.com\",\n  \"celular\": \"3001234567\",\n  \"direccion\": \"Calle 1\",\n  \"contrasena\": \"Password!\",\n  \"id_rol\": {{rolId}}\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/usuarios"
+      }
+    },
+    {
+      "name": "HU-12 Error de validación",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"correo\": \"correo-invalido\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/usuarios"
+      }
+    },
+    {
+      "name": "HU-13 y HU-14 Listar y buscar",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/usuarios?page=1&limit=10&rol={{rolId}}&estado=activo&q=ana"
+      }
+    },
+    {
+      "name": "HU-15 Ver detalle",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/usuarios/{{usuarioId}}"
+      }
+    },
+    {
+      "name": "HU-16 Editar usuario",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"celular\": \"3001234567\",\n  \"id_rol\": {{rolId}}\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/usuarios/{{usuarioId}}"
+      }
+    },
+    {
+      "name": "HU-17 Cambiar estado",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"inactivo\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/usuarios/{{usuarioId}}/estado"
+      }
+    },
+    {
+      "name": "HU-18 Eliminar usuario (bloqueado por dependencias no representadas)",
+      "request": {
+        "method": "DELETE",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/usuarios/{{usuarioId}}"
+      }
+    },
+    {
+      "name": "HU-19 Ver mi perfil",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/usuarios/me"
+      }
+    },
+    {
+      "name": "HU-20 Editar mi perfil",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Ana María\",\n  \"celular\": \"3001234567\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/usuarios/me"
+      }
+    },
+    {
+      "name": "HU-20 Error: intentar cambiar el rol propio",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_rol\": {{rolId}}\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/usuarios/me"
+      }
+    },
+    {
+      "name": "HU-21 Reporte PDF",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/reportes/usuarios?rol={{rolId}}&estado=activo&formato=pdf"
+      }
+    },
+    {
+      "name": "HU-21 Reporte Excel",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/reportes/usuarios?rol={{rolId}}&estado=activo&formato=excel"
+      }
+    }
+  ]
+}

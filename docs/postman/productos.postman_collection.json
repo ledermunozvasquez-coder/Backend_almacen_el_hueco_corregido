@@ -1,0 +1,189 @@
+{
+  "info": {
+    "name": "Almacén El Hueco — Spec 005 Productos",
+    "description": "Las operaciones marcadas como pendientes responden 501 de forma explícita hasta aprobar y aplicar cambios a schema.sql. No se incluyen credenciales. Ejemplos de respuestas 200, 422 y 501: backend/docs/productos.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (/application\\/json/i.test(contentType)) {",
+          "  pm.test('JSON responses follow the API envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('ok', 'data', 'meta', 'error');",
+          "    pm.expect(body.ok).to.eql(pm.response.code >= 200 && pm.response.code < 300);",
+          "    if (body.ok) pm.expect(body.error).to.eql(null);",
+          "    else pm.expect(body.data).to.eql(null);",
+          "  });",
+          "} else {",
+          "  pm.test('Binary responses are successful', function () {",
+          "    pm.expect(pm.response.code).to.be.within(200, 299);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "productoId", "value": "1" },
+    { "key": "categoriaId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Catálogo público",
+      "item": [
+        {
+          "name": "Consultar catálogo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/catalogo?categoria={{categoriaId}}&q=jean"
+          }
+        },
+        {
+          "name": "Filtrar talla (501: campo pendiente)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/catalogo?talla=30"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administración de productos",
+      "item": [
+        {
+          "name": "Listar y buscar",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/productos?page=1&limit=10&categoria={{categoriaId}}&estado=activo&q=jean"
+          }
+        },
+        {
+          "name": "Detalle",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/productos/{{productoId}}"
+          }
+        },
+        {
+          "name": "Crear (501: columnas pendientes)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"JSD-2045-30-AZ\",\n  \"nombre\": \"Jean slim dama\",\n  \"id_categoria\": 1,\n  \"talla\": \"30\",\n  \"color\": \"azul\",\n  \"costo\": 40000,\n  \"existencia_inicial\": 12,\n  \"stock_minimo\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/productos"
+          }
+        },
+        {
+          "name": "Editar (501: columnas/historial pendientes)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Jean slim dama\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/productos/{{productoId}}"
+          }
+        },
+        {
+          "name": "Cambiar estado (501: motivo/reservas/historial pendientes)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"inactivo\",\n  \"motivo\": \"Descontinuado por proveedor\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/productos/{{productoId}}/estado"
+          }
+        },
+        {
+          "name": "Productos sin ventas",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/productos/sin-ventas?meses=6"
+          }
+        },
+        {
+          "name": "Comportamiento",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/productos/{{productoId}}/comportamiento?desde=2026-01-01&hasta=2026-01-31&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Eliminar (501: auditoría pendiente)",
+          "request": {
+            "method": "DELETE",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/productos/{{productoId}}"
+          }
+        },
+        {
+          "name": "Subir imágenes (501: entidad pendiente)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "body": { "mode": "formdata", "formdata": [] },
+            "url": "{{baseUrl}}/productos/{{productoId}}/imagenes"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inventario",
+      "item": [
+        {
+          "name": "Existencias bajas",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/productos/existencias-bajas"
+          }
+        },
+        {
+          "name": "Ajustar existencia",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad_fisica\": 12,\n  \"motivo\": \"Conteo físico\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/productos/{{productoId}}/ajustes"
+          }
+        },
+        {
+          "name": "Kardex",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+            "url": "{{baseUrl}}/productos/{{productoId}}/movimientos?page=1&limit=10"
+          }
+        }
+      ]
+    }
+  ]
+}

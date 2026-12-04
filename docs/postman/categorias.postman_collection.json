@@ -1,0 +1,127 @@
+{
+  "info": {
+    "name": "Almacén El Hueco — Spec 004 Categorías",
+    "description": "Requiere JWT de administrador con el permiso existente Gestionar Productos. Edición e historial están bloqueados hasta aprobar la tabla de historial.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const contentType = pm.response.headers.get('Content-Type') || '';",
+          "if (/application\\/json/i.test(contentType)) {",
+          "  pm.test('JSON responses follow the API envelope', function () {",
+          "    const body = pm.response.json();",
+          "    pm.expect(body).to.have.all.keys('ok', 'data', 'meta', 'error');",
+          "    pm.expect(body.ok).to.eql(pm.response.code >= 200 && pm.response.code < 300);",
+          "    if (body.ok) pm.expect(body.error).to.eql(null);",
+          "    else pm.expect(body.data).to.eql(null);",
+          "  });",
+          "} else {",
+          "  pm.test('Binary responses are successful', function () {",
+          "    pm.expect(pm.response.code).to.be.within(200, 299);",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "categoriaId", "value": "1" },
+    { "key": "categoriaPadreId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "HU-27 Crear categoría raíz",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Accesorios\",\n  \"descripcion\": \"Accesorios de moda\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/categorias"
+      }
+    },
+    {
+      "name": "HU-27 Categoría padre (bloqueada por esquema)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Jeans dama\",\n  \"descripcion\": \"Jeans para dama\",\n  \"id_categoria_padre\": {{categoriaPadreId}}\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/categorias"
+      }
+    },
+    {
+      "name": "HU-28 y HU-29 Listar y buscar",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/categorias?page=1&limit=10&estado=activa&q=jean"
+      }
+    },
+    {
+      "name": "HU-30 Ver detalle y productos",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/categorias/{{categoriaId}}"
+      }
+    },
+    {
+      "name": "HU-31 Editar (bloqueado hasta habilitar historial)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Jeans dama\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/categorias/{{categoriaId}}"
+      }
+    },
+    {
+      "name": "HU-31 Consultar historial (bloqueado)",
+      "request": {
+        "method": "GET",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/categorias/{{categoriaId}}/historial"
+      }
+    },
+    {
+      "name": "HU-32 Eliminar categoría sin productos",
+      "request": {
+        "method": "DELETE",
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "url": "{{baseUrl}}/categorias/{{categoriaId}}"
+      }
+    },
+    {
+      "name": "HU-33 Cambiar estado",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}" }] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"estado\": \"inactiva\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/categorias/{{categoriaId}}/estado"
+      }
+    }
+  ]
+}

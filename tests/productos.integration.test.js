@@ -1,0 +1,20 @@
+const test = require('node:test');
+const { before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const repository = require('../src/repositories/productos.repository');
+const { assertSafeTestDatabase } = require('./helpers/integration-database');
+const { cerrarPool } = require('../src/config/base-datos');
+
+after(() => cerrarPool());
+
+before(() => {
+  if (process.env.RUN_DB_INTEGRATION === '1') assertSafeTestDatabase();
+});
+test('consulta productos contra MySQL', {
+  skip: process.env.RUN_DB_INTEGRATION !== '1',
+}, async () => {
+  const resultado = await repository.listar({ page: 1, limit: 1 });
+  assert.equal(resultado.meta.page, 1);
+  assert.equal(resultado.meta.limit, 1);
+  assert.ok(Array.isArray(resultado.data));
+});
